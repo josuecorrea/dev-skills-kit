@@ -19,6 +19,7 @@
 #   CLAUDE_BIN=claude    binário do Claude Code
 #   GATE=scripts/gate.sh comando do gate determinístico
 #   CODER_STACK_TOOLS="Bash(npm *);Bash(npx *)"  ferramentas Bash da stack para os agentes
+#   VALIDATOR_STACK_TOOLS=...  ferramentas de teste/build do validator (padrão: só testes e build da stack)
 #                        (padrão: detectado pela raiz, ver scripts/stack.sh; "" = nenhuma)
 set -euo pipefail
 
@@ -90,9 +91,19 @@ else
     while IFS= read -r t; do STACK_TOOLS+=("$t"); done < <(stack_tools_for "$s")
   done
 fi
+# Validator é somente leitura: só testes e build da stack, nunca publicar ou instalar.
+# VALIDATOR_STACK_TOOLS substitui essa lista (mesmo formato de CODER_STACK_TOOLS).
+CHECK_TOOLS=()
+if [ -n "${VALIDATOR_STACK_TOOLS+x}" ]; then
+  IFS=';' read -r -a CHECK_TOOLS <<< "$VALIDATOR_STACK_TOOLS" || true
+else
+  for s in $(detect_stacks .); do
+    while IFS= read -r t; do CHECK_TOOLS+=("$t"); done < <(stack_check_tools_for "$s")
+  done
+fi
 CODER_TOOLS=(Read Edit Write Glob Grep ${STACK_TOOLS[@]+"${STACK_TOOLS[@]}"} "Bash(scripts/gate.sh)"
              "Bash(git status *)" "Bash(git diff *)" "Bash(git log *)" "Bash(ls *)")
-VALIDATOR_TOOLS=(Read Glob Grep ${STACK_TOOLS[@]+"${STACK_TOOLS[@]}"}
+VALIDATOR_TOOLS=(Read Glob Grep ${CHECK_TOOLS[@]+"${CHECK_TOOLS[@]}"}
                  "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git status *)")
 log "branch $BRANCH · worktree $WT"
 

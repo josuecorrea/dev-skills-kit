@@ -25,6 +25,19 @@ detect_stacks() {
   return 0
 }
 
+# Ferramentas Bash do validator (somente leitura): só testes e build, sem publicar nem instalar.
+stack_check_tools_for() {
+  case "$1" in
+    dotnet) echo "Bash(dotnet test *)"; echo "Bash(dotnet build *)" ;;
+    maven)  echo "Bash(mvn test *)"; echo "Bash(mvn verify *)" ;;
+    gradle) echo "Bash(./gradlew test *)"; echo "Bash(./gradlew build *)" ;;
+    go)     echo "Bash(go test *)"; echo "Bash(go vet *)" ;;
+    rust)   echo "Bash(cargo test *)"; echo "Bash(cargo check *)"; echo "Bash(cargo clippy *)" ;;
+    python) echo "Bash(pytest *)"; echo "Bash(python -m pytest *)" ;;
+  esac
+  return 0
+}
+
 # Ferramentas Bash liberadas ao coder/validator para cada stack (formato do Claude Code).
 stack_tools_for() {
   case "$1" in

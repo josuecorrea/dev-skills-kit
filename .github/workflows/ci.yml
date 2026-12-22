@@ -58,7 +58,10 @@ jobs:
           cache: pip
       - name: "Python: ferramentas de qualidade"
         if: ${{ hashFiles('pyproject.toml', 'requirements.txt', 'setup.py') != '' }}
-        run: pip install ruff pytest
+        run: |
+          pip install ruff pytest
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then pip install -e .; fi
 
       # Rust (cargo) já vem no ubuntu-latest. Testes com Testcontainers usam o Docker do runner.
       - name: Gate (formatação, build, testes; sem alterar arquivos)
