@@ -59,9 +59,9 @@ flowchart TD
     V -- FAIL na última rodada --> FIM
     FIM["5 · PR: título Conventional Commits<br/>git push e gh pr create"] --> DR{"Motivo para humano?<br/>ARCH NEW, FAIL, risco não LOW,<br/>título ajustado, caminho sensível"}
     DR -- sim --> NH(["PR com needs-human<br/>saída 2"])
-    DR -- não --> AM{"AUTO_MERGE=1?"}
+    DR -- não --> AM{"AUTO_MERGE=1? (padrão: 0)"}
     AM -- sim --> ARM(["gh pr merge --auto --squash<br/>saída 0"])
-    AM -- não --> OPEN(["PR aberto"])
+    AM -- não --> OPEN(["PR aberto, aguardando revisão humana<br/>saída 2"])
     ARM --> CI
     OPEN --> CI
     NH --> CI
@@ -156,4 +156,4 @@ Para diagnosticar falha de deploy, peça ao Claude para usar o agente releaser c
 
 ## Status
 
-Experimental. O fluxo não foi validado de ponta a ponta com o Claude Code, o `gh` e o GitHub Actions reais. Comece com `AUTO_MERGE=0` e confira cada PR antes de liberar o auto-merge.
+Experimental. O fluxo foi validado de ponta a ponta com o Claude Code real só no repositório de teste `dev-skills-kit-test`, sem auto-merge. O padrão é `AUTO_MERGE=0`: o PR fica aberto e o merge é feito por uma pessoa, depois da revisão. Só ligue `AUTO_MERGE=1` conscientemente.
