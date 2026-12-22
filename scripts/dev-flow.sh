@@ -72,6 +72,8 @@ cd "$ROOT"
 git fetch origin "$BASE" --quiet
 WT="$(dirname "$ROOT")/.flow-worktrees/$(basename "$ROOT")/${RUN_ID}"
 mkdir -p "$(dirname "$WT")"
+# Windows limita caminhos a 260 caracteres sem isto; worktrees e nomes de decisões passam disso fácil.
+git config core.longpaths true
 EXCL="$(git rev-parse --git-common-dir)/info/exclude"
 mkdir -p "$(dirname "$EXCL")"
 for ignored in '.flow/' '.flow-input/'; do
@@ -175,7 +177,7 @@ FAILED=0
 # Slug do arquivo de decisões: do título do planner, sem o tipo, sem acentos e sem cortar palavra.
 DOC_SLUG="$(printf '%s' "$TITLE" | sed -E 's/^[^:]*: *//' \
   | sed 's/á/a/g;s/à/a/g;s/â/a/g;s/ã/a/g;s/é/e/g;s/ê/e/g;s/í/i/g;s/ó/o/g;s/ô/o/g;s/õ/o/g;s/ú/u/g;s/ç/c/g' \
-  | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-60 | sed -E 's/-+$//')"
+  | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-50 | sed -E 's/-+$//')"
 DOC_SLUG="${DOC_SLUG:-entrega}"
 log "5/5 documentação (documenter)"
 { printf 'Documente a entrega abaixo. Base: origin/%s. Branch: %s. Slug do arquivo de decisões: %s. Veredito final: %s (rodadas: %s/%s).\n\n' "$BASE" "$BRANCH" "$DOC_SLUG" "$VERDICT" "$round" "$MAX_ROUNDS"
