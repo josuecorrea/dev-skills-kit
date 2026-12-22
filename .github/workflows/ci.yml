@@ -29,17 +29,42 @@ jobs:
             exit 1
           fi
 
-      # Passos de .NET só rodam quando há projeto .NET. Outra stack: troque por seus comandos.
-      - uses: actions/setup-dotnet@v4
-        if: ${{ hashFiles('**/*.sln', '**/*.csproj') != '' }}
+      # Instala só o toolchain da stack detectada na raiz. Stack nova: adicione um passo aqui
+      # e um ramo em scripts/stack.sh e scripts/gate.sh.
+      - name: SDK .NET
+        if: ${{ hashFiles('*.sln', '*.csproj') != '' }}
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore, format, build e testes (.NET)
-        if: ${{ hashFiles('**/*.sln', '**/*.csproj') != '' }}
+      - name: JDK (Maven/Gradle)
+        if: ${{ hashFiles('pom.xml', 'build.gradle', 'build.gradle.kts') != '' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Go
+        if: ${{ hashFiles('go.mod') != '' }}
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Python (ruff e pytest)
+        if: ${{ hashFiles('pyproject.toml', 'requirements.txt', 'setup.py') != '' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: "Python: ferramentas de qualidade"
+        if: ${{ hashFiles('pyproject.toml', 'requirements.txt', 'setup.py') != '' }}
         run: |
-          dotnet restore
-          dotnet format --verify-no-changes --no-restore
-          dotnet build -c Release --no-restore -warnaserror
-          dotnet test -c Release --no-build
-      # Testes com Testcontainers usam o Docker do runner (já disponível no ubuntu-latest).
+          pip install ruff pytest
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then pip install -e .; fi
+
+      # Rust (cargo) já vem no ubuntu-latest. Testes com Testcontainers usam o Docker do runner.
+      - name: Gate (formatação, build, testes; sem alterar arquivos)
+        env:
+          GATE_MODE: check
+        run: scripts/gate.sh
