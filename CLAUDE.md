@@ -27,6 +27,12 @@ Uma linha por pasta de código, com link para o README dela. Mantido pelo agente
 - Onde os segredos ficam em cada ambiente (local, homologação, produção): `PREENCHER`
 - Variáveis de ambiente e o que cada uma faz: ver `docs/configuracao.md`
 
+## Observabilidade
+- Biblioteca de log, métrica e trace já usada: `PREENCHER`
+- Destino de logs, métricas e traces (Datadog, Grafana/Loki/Tempo, Elastic, outro): `PREENCHER` (se não houver, deixe como "não decidido: decisão humana")
+- Endpoint de métricas e onde ele é exposto: `PREENCHER`
+- Detalhes para configurar: ver `docs/observabilidade.md`
+
 ## Banco de dados
 - Convenção de nomes (tabelas, colunas, chaves estrangeiras, chave primária): `PREENCHER`
 - Política de índices (o que indexar por padrão, e o que não indexar): `PREENCHER`
