@@ -169,10 +169,10 @@ done
 FAILED=0
 [ "$VERDICT" = "PASS" ] || FAILED=1
 
-# ---------- 5/5 documentação (README por pasta + decisões no CLAUDE.md) ----------
+# ---------- 5/5 documentação (README por pasta + docs/decisoes/ + índice no CLAUDE.md) ----------
 # Roda mesmo se a entrega falhou: o documenter registra o estado real, não diz que está pronto.
 log "5/5 documentação (documenter)"
-{ printf 'Documente a entrega abaixo. Base: origin/%s. Veredito final: %s (rodadas: %s/%s).\n\n' "$BASE" "$VERDICT" "$round" "$MAX_ROUNDS"
+{ printf 'Documente a entrega abaixo. Base: origin/%s. Branch: %s. Veredito final: %s (rodadas: %s/%s).\n\n' "$BASE" "$BRANCH" "$VERDICT" "$round" "$MAX_ROUNDS"
   cat .flow/plan.md; } \
   | agent documenter --permission-mode acceptEdits --max-turns 40 --allowedTools Read Glob Grep Write Edit "Bash(git diff *)" "Bash(git log *)" "Bash(ls *)" > .flow/docs.md \
   || log "aviso: documenter terminou com erro (o PR segue sem documentação nova)"

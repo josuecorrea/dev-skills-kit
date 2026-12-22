@@ -19,7 +19,7 @@ Uma linha por pasta de código, com link para o README dela. Mantido pelo agente
 - (vazio até a primeira entrega)
 
 ## Decisões do projeto
-Decisões de arquitetura e outras que quem chega ao projeto precisa conhecer. Uma entrada por decisão, com motivo. Mantido pelo agente `documenter`; o revisor humano confere antes do merge.
+Índice dos arquivos em `docs/decisoes/`, um por entrega, com as escolhas feitas pela IA e o motivo de cada uma. Mantido pelo agente `documenter`; o revisor humano confere antes do merge.
 - (vazio até a primeira entrega)
 
 ## Regras inegociáveis
