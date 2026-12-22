@@ -13,7 +13,7 @@ ef-migration-safety/             regras de migrations (quando o projeto tem banc
 ship-pr/                         comando /ship-pr que dispara o orquestrador
 CLAUDE.md                        stack e regras lidas por todos os agentes (preencher)
 .claude/
-  agents/    planner · coder · validator · debugger · releaser
+  agents/    planner · coder · validator · debugger · documenter · releaser
   hooks/     protect-files.sh · guard-bash.sh
   settings.json
 scripts/
@@ -88,6 +88,7 @@ flowchart TD
 | --- | --- | --- |
 | Classificar arquitetura e planejar | architecture-context, planner | sua máquina, no worktree |
 | Codar, validar, corrigir | coder, validator, debugger | sua máquina, no worktree |
+| Documentar a entrega (README por pasta, mapa e decisões no CLAUDE.md) | documenter | sua máquina, no worktree, antes do PR |
 | Gate de build e testes | `scripts/gate.sh` (sem LLM) | sua máquina e em cada rodada |
 | Check obrigatório `ci` | `.github/workflows/ci.yml` | GitHub Actions |
 | Auto-merge | GitHub, depois que `ci` passa | GitHub |
