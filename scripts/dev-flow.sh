@@ -14,7 +14,7 @@
 #   BASE=main            branch base
 #   MAX_ROUNDS=4         ciclos gate/validação antes de desistir
 #   AUTO_MERGE=1         0 = abre o PR e para
-#   WAIT_MERGE=0         1 = espera o PR ser mergeado antes de sair
+#   WAIT_MERGE=0         1 = espera o PR ser mergeado (até 30 min); sai com 2 se não mergear
 #   SENSITIVE_RE=...     regex de caminhos que exigem humano ("" desliga a trava)
 #   CLAUDE_BIN=claude    binário do Claude Code
 #   GATE=scripts/gate.sh comando do gate determinístico
@@ -138,7 +138,7 @@ FAILED=0
 # ---------- 5/5 PR ----------
 log "5/5 pull request"
 TITLE_FIXED=0
-if ! printf '%s' "$TITLE" | grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]+\))?!?: .{3,}'; then
+if ! grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]+\))?!?: .{3,}' <<< "$TITLE"; then
   TITLE="chore: ${FIRST_LINE}"; TITLE_FIXED=1
 fi
 
@@ -189,13 +189,20 @@ else
 fi
 
 if [ "$WAIT_MERGE" = "1" ] && [ "$AUTO_MERGE" = "1" ]; then
+  MERGED=0
   for _ in $(seq 1 120); do
     STATE="$(gh pr view "$PR_URL" --json state -q .state)"
-    [ "$STATE" = "MERGED" ] && break
-    [ "$STATE" = "CLOSED" ] && die "PR fechado sem merge"
+    if [ "$STATE" = "MERGED" ]; then MERGED=1; break; fi
+    [ "$STATE" = "CLOSED" ] && die "PR fechado sem merge: $PR_URL"
     sleep 15
   done
+  if [ "$MERGED" != "1" ]; then
+    log "PR ainda não mergeado após 30 min: $PR_URL (confira o check ci). Saindo com 2."
+    exit 2
+  fi
   log "PR mergeado. A release (release-please) e o deploy seguem pelo GitHub Actions."
+elif [ "$WAIT_MERGE" = "1" ]; then
+  log "WAIT_MERGE ignorado: exige AUTO_MERGE=1"
 fi
 
 log "pronto: $PR_URL (artefatos em $WT/.flow)"
