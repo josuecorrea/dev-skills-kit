@@ -13,7 +13,8 @@
 # Variáveis úteis (todas opcionais):
 #   BASE=main            branch base
 #   MAX_ROUNDS=4         ciclos gate/validação antes de desistir
-#   AUTO_MERGE=1         0 = abre o PR e para
+#   AUTO_MERGE=0         padrão: abre o PR e para, aguardando revisão humana (saída 2)
+#                        1 = arma o auto-merge (opt-in, depois do gate e do CI)
 #   WAIT_MERGE=0         1 = espera o PR ser mergeado (até 30 min); sai com 2 se não mergear
 #   SENSITIVE_RE=...     regex de caminhos que exigem humano ("" desliga a trava)
 #   CLAUDE_BIN=claude    binário do Claude Code
@@ -25,7 +26,7 @@ set -euo pipefail
 
 BASE="${BASE:-main}"
 MAX_ROUNDS="${MAX_ROUNDS:-4}"
-AUTO_MERGE="${AUTO_MERGE:-1}"
+AUTO_MERGE="${AUTO_MERGE:-0}"
 WAIT_MERGE="${WAIT_MERGE:-0}"
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 GATE="${GATE:-scripts/gate.sh}"
@@ -171,8 +172,13 @@ FAILED=0
 
 # ---------- 5/5 documentação (README por pasta + docs/decisoes/ + índice no CLAUDE.md) ----------
 # Roda mesmo se a entrega falhou: o documenter registra o estado real, não diz que está pronto.
+# Slug do arquivo de decisões: do título do planner, sem o tipo, sem acentos e sem cortar palavra.
+DOC_SLUG="$(printf '%s' "$TITLE" | sed -E 's/^[^:]*: *//' \
+  | sed 's/á/a/g;s/à/a/g;s/â/a/g;s/ã/a/g;s/é/e/g;s/ê/e/g;s/í/i/g;s/ó/o/g;s/ô/o/g;s/õ/o/g;s/ú/u/g;s/ç/c/g' \
+  | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//' | cut -c1-60 | sed -E 's/-+$//')"
+DOC_SLUG="${DOC_SLUG:-entrega}"
 log "5/5 documentação (documenter)"
-{ printf 'Documente a entrega abaixo. Base: origin/%s. Branch: %s. Veredito final: %s (rodadas: %s/%s).\n\n' "$BASE" "$BRANCH" "$VERDICT" "$round" "$MAX_ROUNDS"
+{ printf 'Documente a entrega abaixo. Base: origin/%s. Branch: %s. Slug do arquivo de decisões: %s. Veredito final: %s (rodadas: %s/%s).\n\n' "$BASE" "$BRANCH" "$DOC_SLUG" "$VERDICT" "$round" "$MAX_ROUNDS"
   cat .flow/plan.md; } \
   | agent documenter --permission-mode acceptEdits --max-turns 40 --allowedTools Read Glob Grep Write Edit "Bash(git diff *)" "Bash(git log *)" "Bash(ls *)" > .flow/docs.md \
   || log "aviso: documenter terminou com erro (o PR segue sem documentação nova)"
@@ -229,7 +235,8 @@ if [ "$AUTO_MERGE" = "1" ]; then
     gh pr merge "$PR_URL" --squash --delete-branch
   fi
 else
-  log "AUTO_MERGE=0: PR aberto, nada mais a fazer"
+  log "PR aguardando revisão humana. Faça o merge depois de revisar: $PR_URL"
+  exit 2
 fi
 
 if [ "$WAIT_MERGE" = "1" ] && [ "$AUTO_MERGE" = "1" ]; then

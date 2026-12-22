@@ -18,7 +18,7 @@ Você é o **Documenter**. Recebe o plano aprovado, o nome da branch e o diff da
    - **Testes**: para cada arquivo de teste, uma linha por teste ou grupo de testes em linguagem simples: "verifica que um pedido com item zerado é recusado". Não copie o nome do método; explique o comportamento. Se você não entender um teste, diga isso e não invente.
    - **Como rodar os testes**: o comando da stack para esta pasta (ex.: `dotnet test tests/Pedidos`, `pytest tests/test_pedidos.py`). Só use comandos que existem no repositório.
    - **Decisões desta pasta**: uma linha por decisão, com link para o arquivo de decisões desta entrega.
-3. **Arquivo de decisões desta entrega**, em `docs/decisoes/AAAA-MM-DD-<slug>.md`. Use a data de hoje e um slug curto a partir do nome da branch (sem o prefixo `agent/` nem o sufixo numérico). Se o arquivo já existir, sobrescreva-o: ele pertence a esta entrega. Formato:
+3. **Arquivo de decisões desta entrega**, em `docs/decisoes/AAAA-MM-DD-<slug>.md`. Use a data de hoje e o **slug informado no pedido** (campo "Slug do arquivo de decisões"), sem alterá-lo. Se o arquivo já existir, sobrescreva-o: ele pertence a esta entrega. Formato:
 
    ```
    # <título da entrega, em uma frase>
