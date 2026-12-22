@@ -1,17 +1,17 @@
 # Contexto do projeto
 
-> Template: ajuste comandos e pastas ao seu repositório. Este arquivo é lido por TODOS os agentes.
+> Template. Preencha a stack real do projeto. Os agentes leem este arquivo.
 
 ## Stack
-- .NET 10 / C# 13, ASP.NET Core, CQRS com MediatR, EF Core + PostgreSQL, Redis, Kafka (Confluent.Kafka direto, sem MassTransit)
-- Multi-tenant em duas camadas, sempre as duas: Global Query Filter (EF Core) + RLS no Postgres
-- Mensageria: Transactional Outbox (polling), Inbox idempotente (INSERT ON CONFLICT), CorrelationId nos headers do Kafka
+- Linguagem e framework: `PREENCHER`
+- Persistência: `PREENCHER`
+- Outras dependências relevantes: `PREENCHER`
+
+Se o projeto já existe, a arquitetura e os padrões **não** são definidos aqui. Eles são observados no código pela skill `architecture-context`. Se o projeto é novo, a arquitetura é proposta pela mesma skill e aprovada por um humano.
 
 ## Comandos
 - Gate completo (o mesmo que o orquestrador roda): `scripts/gate.sh`
-- Build: `dotnet build -c Release -warnaserror`
-- Testes: `dotnet test -c Release`
-- Formatar: `dotnet format`
+- Build, testes e formatação: `PREENCHER` (o gate deve conter estes comandos)
 
 ## Regras inegociáveis
 - Nunca rode `git push`, `git merge`, `git rebase` nem `gh ...`: o orquestrador (`scripts/dev-flow.sh`) faz commit, push, PR e merge.

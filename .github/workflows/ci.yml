@@ -29,12 +29,17 @@ jobs:
             exit 1
           fi
 
+      # Passos de .NET só rodam quando há projeto .NET. Outra stack: troque por seus comandos.
       - uses: actions/setup-dotnet@v4
+        if: ${{ hashFiles('**/*.sln', '**/*.csproj') != '' }}
         with:
           dotnet-version: 10.0.x
 
-      - run: dotnet restore
-      - run: dotnet format --verify-no-changes --no-restore
-      - run: dotnet build -c Release --no-restore -warnaserror
-      - run: dotnet test -c Release --no-build
+      - name: Restore, format, build e testes (.NET)
+        if: ${{ hashFiles('**/*.sln', '**/*.csproj') != '' }}
+        run: |
+          dotnet restore
+          dotnet format --verify-no-changes --no-restore
+          dotnet build -c Release --no-restore -warnaserror
+          dotnet test -c Release --no-build
       # Testes com Testcontainers usam o Docker do runner (já disponível no ubuntu-latest).

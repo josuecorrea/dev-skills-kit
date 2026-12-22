@@ -86,8 +86,13 @@ printf '%s\n' "$CARD_TEXT" | agent planner --permission-mode dontAsk --max-turns
 if grep -q '^BLOCKED:' .flow/plan.md; then die "planner bloqueado: $(grep -m1 '^BLOCKED:' .flow/plan.md)"; fi
 RISK="$(sed -nE 's/^RISK:[[:space:]]*(LOW|HIGH).*/\1/p' .flow/plan.md | tail -n1)"
 RISK="${RISK:-HIGH}"
+ARCH="$(sed -nE 's/^ARCH:[[:space:]]*(EXISTING|NEW).*/\1/p' .flow/plan.md | tail -n1)"
+ARCH="${ARCH:-NEW}"   # sem ARCH no plano, trata como projeto novo (conservador)
+if [ "$ARCH" = "NEW" ]; then
+  RISK=HIGH
+fi
 TITLE="$(sed -nE 's/^TITLE:[[:space:]]*//p' .flow/plan.md | head -n1)"
-log "risco avaliado pelo planner: $RISK"
+log "arquitetura: $ARCH · risco: $RISK"
 
 # ---------- 2/5 implementação ----------
 log "2/5 implementação (coder)"
@@ -142,7 +147,7 @@ if ! grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]
   TITLE="chore: ${FIRST_LINE}"; TITLE_FIXED=1
 fi
 
-{ grep -vE '^(TITLE|RISK|BLOCKED):' .flow/plan.md
+{ grep -vE '^(ARCH|TITLE|RISK|BLOCKED):' .flow/plan.md
   printf '\n---\n\n### Revisão independente (última rodada)\n\n'
   if [ -f ".flow/review-$round.md" ]; then cat ".flow/review-$round.md"; else printf '_O gate não chegou a passar; sem revisão._\n'; fi
   printf '\n\nRisco (planner): **%s** · Veredito: **%s** · Rodadas: %s/%s\n' "$RISK" "$VERDICT" "$round" "$MAX_ROUNDS"
@@ -161,6 +166,7 @@ log "PR: $PR_URL"
 # ---------- decisão de merge (script decide, não o modelo) ----------
 HUMAN_REASON=""
 if [ "$FAILED" = 1 ]; then HUMAN_REASON="os agentes não convergiram (veredito $VERDICT após $round rodadas)"; fi
+if [ -z "$HUMAN_REASON" ] && [ "$ARCH" = "NEW" ]; then HUMAN_REASON="projeto novo: a arquitetura proposta precisa de aprovação humana"; fi
 if [ -z "$HUMAN_REASON" ] && [ "$RISK" != "LOW" ]; then HUMAN_REASON="o planner classificou o risco como $RISK"; fi
 if [ -z "$HUMAN_REASON" ] && [ "$TITLE_FIXED" = 1 ]; then HUMAN_REASON="o título não seguia Conventional Commits e foi ajustado"; fi
 if [ -z "$HUMAN_REASON" ] && [ -n "$SENSITIVE_RE" ]; then
