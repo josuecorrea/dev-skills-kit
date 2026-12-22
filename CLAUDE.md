@@ -11,7 +11,8 @@ Se o projeto já existe, a arquitetura e os padrões **não** são definidos aqu
 
 ## Comandos
 - Gate completo (o mesmo que o orquestrador roda): `scripts/gate.sh`
-- Build, testes e formatação: `PREENCHER` (o gate deve conter estes comandos)
+- Build, testes e formatação: o gate detecta a stack pela raiz (ver `scripts/stack.sh`). Se a stack não estiver na lista, `PREENCHER` em `scripts/gate.sh`.
+- No CI, o mesmo gate roda com `GATE_MODE=check` (só verifica, sem alterar arquivos).
 
 ## Regras inegociáveis
 - Nunca rode `git push`, `git merge`, `git rebase` nem `gh ...`: o orquestrador (`scripts/dev-flow.sh`) faz commit, push, PR e merge.

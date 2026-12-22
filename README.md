@@ -18,7 +18,8 @@ CLAUDE.md                        stack e regras lidas por todos os agentes (pree
   settings.json
 scripts/
   dev-flow.sh                    orquestrador: card → PR
-  gate.sh                        build, formatação e testes (preencher para a sua stack)
+  gate.sh                        build, formatação e testes, por stack detectada
+  stack.sh                       detecta a stack pela raiz (.NET, Maven, Gradle, Go, Rust, Python)
   setup-repo.sh                  configura o GitHub (uma vez)
   remote/deploy.sh               roda no servidor: pull, up, health check, rollback
 .github/workflows/
@@ -49,7 +50,7 @@ flowchart TD
     P --> PB{"Saída contém BLOCKED?"}
     PB -- sim --> XF([Erro: fluxo para])
     PB -- não --> C["2 · CODER (sonnet), TDD<br/>skills: existing-code-conventions, ef-migration-safety"]
-    C --> G{"3 · GATE: scripts/gate.sh<br/>falha se não houver .sln ou .csproj sem configuração"}
+    C --> G{"3 · GATE: scripts/gate.sh<br/>detecta a stack pela raiz; falha se não reconhecer nenhuma"}
     G -- falhou e há rodadas --> D["DEBUGGER (sonnet)<br/>skill: debug-build-failure"] --> G
     G -- falhou na última rodada --> FIM
     G -- passou --> V{"4 · VALIDATOR (opus, somente leitura)<br/>consistência com o padrão, corretude, isolamento, testes"}
@@ -97,7 +98,7 @@ flowchart TD
 ## Pré-requisitos
 
 - Git Bash ou WSL (o orquestrador e os hooks são shell), `jq`, `gh` autenticado e `claude` logado.
-- A stack do seu projeto instalada (no caso de .NET, o SDK 10).
+- A stack do seu projeto instalada: .NET (SDK 10), JDK 21 com Maven ou Gradle, Go, Rust (`cargo`) ou Python (com `ruff` e `pytest`).
 - No GitHub: permissão de admin para rodar `setup-repo.sh`.
 
 ## Instalação
@@ -120,7 +121,7 @@ Copy-Item -Recurse dev-skills-kit\architecture-context, dev-skills-kit\existing-
 
 **3. Ajuste ao seu projeto:**
 - preencha a stack em `CLAUDE.md` (a seção `PREENCHER`);
-- ajuste `scripts/gate.sh` para a sua stack. Ele falha de propósito se não encontrar `.sln` ou `.csproj` e você não tiver trocado os comandos;
+- o gate detecta a stack pela raiz do projeto (`scripts/stack.sh`): .NET (`.sln`/`.csproj`), Maven (`pom.xml`), Gradle (`build.gradle`), Go (`go.mod`), Rust (`Cargo.toml`) ou Python (`pyproject.toml`, `requirements.txt`, `setup.py`). Ele falha de propósito se não reconhecer nenhuma. Para outra stack, ou monorepo, adicione um ramo em `stack.sh` e `gate.sh`, ou ajuste `GATE` no `dev-flow.sh`. O Python usa `ruff` e `pytest`, que precisam estar instalados;
 - ajuste `SENSITIVE_RE` no topo de `scripts/dev-flow.sh` aos caminhos de domínio sensível do seu projeto (ex.: fiscal, autenticação, migrations);
 - se o servidor de deploy for usado, ajuste `scripts/remote/deploy.sh` e o `docker-compose.yml` para usar `${APP_TAG}`.
 

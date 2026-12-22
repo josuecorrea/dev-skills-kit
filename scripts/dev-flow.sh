@@ -18,6 +18,8 @@
 #   SENSITIVE_RE=...     regex de caminhos que exigem humano ("" desliga a trava)
 #   CLAUDE_BIN=claude    binário do Claude Code
 #   GATE=scripts/gate.sh comando do gate determinístico
+#   CODER_STACK_TOOLS="Bash(npm *);Bash(npx *)"  ferramentas Bash da stack para os agentes
+#                        (padrão: detectado pela raiz, ver scripts/stack.sh; "" = nenhuma)
 set -euo pipefail
 
 BASE="${BASE:-main}"
@@ -29,15 +31,9 @@ GATE="${GATE:-scripts/gate.sh}"
 # `-` (sem dois-pontos): só usa o padrão se a variável não existir; SENSITIVE_RE="" desliga.
 SENSITIVE_RE="${SENSITIVE_RE-(^|/|\.)(Tax|Fiscal|Fin|Auth|Identity)[A-Za-z.]*/|(^|/)Migrations/|^\.github/|Dockerfile|docker-compose}"
 
-# Ferramentas Bash específicas da stack, separadas por ';'. Padrão: .NET.
-# Outra stack: CODER_STACK_TOOLS="Bash(npm *);Bash(npx *)"  (vazio = nenhuma)
-STACK_TOOLS_RAW="${CODER_STACK_TOOLS-Bash(dotnet *)}"
-IFS=';' read -r -a STACK_TOOLS <<< "$STACK_TOOLS_RAW" || true
-
-CODER_TOOLS=(Read Edit Write Glob Grep ${STACK_TOOLS[@]+"${STACK_TOOLS[@]}"} "Bash(scripts/gate.sh)"
-             "Bash(git status *)" "Bash(git diff *)" "Bash(git log *)" "Bash(ls *)")
-VALIDATOR_TOOLS=(Read Glob Grep "Bash(dotnet test *)" "Bash(dotnet build *)"
-                 "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git status *)")
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/stack.sh
+. "$HERE/stack.sh"
 
 log() { printf '\n\033[1;34m[flow]\033[0m %s\n' "$*" >&2; }
 die() { printf '\n\033[1;31m[flow] ERRO:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -83,6 +79,21 @@ git worktree add --quiet -b "$BRANCH" "$WT" "origin/$BASE"
 cd "$WT"
 mkdir -p .flow
 export FLOW_ACTIVE=1 FLOW_BASE="$BASE"
+
+# ---------- ferramentas dos agentes, pela stack detectada no worktree ----------
+# CODER_STACK_TOOLS (separado por ';') substitui a detecção. Vazio = nenhuma ferramenta de stack.
+STACK_TOOLS=()
+if [ -n "${CODER_STACK_TOOLS+x}" ]; then
+  IFS=';' read -r -a STACK_TOOLS <<< "$CODER_STACK_TOOLS" || true
+else
+  for s in $(detect_stacks .); do
+    while IFS= read -r t; do STACK_TOOLS+=("$t"); done < <(stack_tools_for "$s")
+  done
+fi
+CODER_TOOLS=(Read Edit Write Glob Grep ${STACK_TOOLS[@]+"${STACK_TOOLS[@]}"} "Bash(scripts/gate.sh)"
+             "Bash(git status *)" "Bash(git diff *)" "Bash(git log *)" "Bash(ls *)")
+VALIDATOR_TOOLS=(Read Glob Grep ${STACK_TOOLS[@]+"${STACK_TOOLS[@]}"}
+                 "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git status *)")
 log "branch $BRANCH · worktree $WT"
 
 # ---------- 1/5 planejamento ----------
