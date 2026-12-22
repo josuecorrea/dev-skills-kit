@@ -42,7 +42,8 @@ die() { printf '\n\033[1;31m[flow] ERRO:\033[0m %s\n' "$*" >&2; exit 1; }
 trap 'printf "\n[flow] falhou na linha %s. Artefatos em: %s/.flow\n" "$LINENO" "${WT:-?}" >&2' ERR
 
 # agent <nome> [flags...]  — o prompt chega pelo stdin
-agent() { local name="$1"; shift; "$CLAUDE_BIN" -p --agent "$name" "$@"; }
+# FLOW_AGENT deixa o hook saber qual agente está escrevendo (ex.: só o documenter altera CLAUDE.md).
+agent() { local name="$1"; shift; FLOW_AGENT="$name" "$CLAUDE_BIN" -p --agent "$name" "$@"; }
 commit_all() { git add -A && { git diff --cached --quiet || git commit -q -m "wip(agent): $1"; }; }
 
 # ---------- entrada ----------
@@ -124,6 +125,9 @@ if [ "$ARCH" = "NEW" ]; then
   RISK=HIGH
 fi
 TITLE="$(sed -nE 's/^TITLE:[[:space:]]*//p' .flow/plan.md | head -n1)"
+# aceita "HUMANO: x", "- HUMANO: x" e "- `HUMANO: x`"
+# shellcheck disable=SC2016  # a crase é literal na regex
+HUMAN_ITEM="$(grep -m1 -E '^[[:space:]]*([-*][[:space:]]*)?`?HUMANO:' .flow/plan.md | sed -E 's/^[[:space:]]*([-*][[:space:]]*)?`?//; s/`[[:space:]]*$//' || true)"
 log "arquitetura: $ARCH · risco: $RISK"
 
 # ---------- 2/5 implementação ----------
@@ -212,6 +216,7 @@ log "PR: $PR_URL"
 # ---------- decisão de merge (script decide, não o modelo) ----------
 HUMAN_REASON=""
 if [ "$FAILED" = 1 ]; then HUMAN_REASON="os agentes não convergiram (veredito $VERDICT após $round rodadas)"; fi
+if [ -z "$HUMAN_REASON" ] && [ -n "$HUMAN_ITEM" ]; then HUMAN_REASON="decisão humana pendente: $(printf '%s' "$HUMAN_ITEM" | cut -c1-200)"; fi
 if [ -z "$HUMAN_REASON" ] && [ "$ARCH" = "NEW" ]; then HUMAN_REASON="projeto novo: a arquitetura proposta precisa de aprovação humana"; fi
 if [ -z "$HUMAN_REASON" ] && [ "$RISK" != "LOW" ]; then HUMAN_REASON="o planner classificou o risco como $RISK"; fi
 if [ -z "$HUMAN_REASON" ] && [ "$TITLE_FIXED" = 1 ]; then HUMAN_REASON="o título não seguia Conventional Commits e foi ajustado"; fi

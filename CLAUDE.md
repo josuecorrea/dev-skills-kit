@@ -22,6 +22,15 @@ Uma linha por pasta de código, com link para o README dela. Mantido pelo agente
 Índice dos arquivos em `docs/decisoes/`, um por entrega, com as escolhas feitas pela IA e o motivo de cada uma. Mantido pelo agente `documenter`; o revisor humano confere antes do merge.
 - (vazio até a primeira entrega)
 
+## Segurança e configuração
+- Mecanismo de autenticação: `PREENCHER` (se não houver, deixe como "não decidido: decisão humana")
+- Onde os segredos ficam em cada ambiente (local, homologação, produção): `PREENCHER`
+- Variáveis de ambiente e o que cada uma faz: ver `docs/configuracao.md`
+
+## Banco de dados
+- Convenção de nomes (tabelas, colunas, chaves estrangeiras, chave primária): `PREENCHER`
+- Política de índices (o que indexar por padrão, e o que não indexar): `PREENCHER`
+
 ## Regras inegociáveis
 - Nunca rode `git push`, `git merge`, `git rebase` nem `gh ...`: o orquestrador (`scripts/dev-flow.sh`) faz commit, push, PR e merge.
 - Nunca altere `.env*`, `.github/workflows/**`, `.claude/**` nem migrations já existentes na `main`.

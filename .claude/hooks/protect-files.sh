@@ -7,6 +7,11 @@
 set -u
 
 INPUT="$(cat)"
+# Sem jq não dá para ler o caminho: falha fechada, em vez de deixar tudo passar em silêncio.
+if ! command -v jq >/dev/null 2>&1; then
+  echo "Bloqueado (protect-files): jq não encontrado; instale jq para editar arquivos com a proteção ativa" >&2
+  exit 2
+fi
 FILE_PATH="$(printf '%s' "$INPUT" | jq -r '.tool_input.file_path // empty')"
 [ -z "$FILE_PATH" ] && exit 0
 
@@ -26,7 +31,10 @@ esac
 if [ "${FLOW_ACTIVE:-}" = "1" ]; then
   case "$REL" in
     .github/*)                            block "CI/CD só muda por PR humano" ;;
-    .claude/*|CLAUDE.md)                  block "a configuração dos agentes é protegida" ;;
+    .claude/*)                            block "a configuração dos agentes é protegida" ;;
+    CLAUDE.md)
+      # só o documenter atualiza o CLAUDE.md (mapa e índice de decisões); os demais agentes não
+      [ "${FLOW_AGENT:-}" = documenter ] || block "CLAUDE.md só é atualizado pelo documenter" ;;
     scripts/dev-flow.sh|scripts/gate.sh|scripts/setup-repo.sh|scripts/remote/*)
                                           block "scripts do fluxo são protegidos" ;;
     *Migrations/*ModelSnapshot.cs)        ;;  # o snapshot muda a cada migration nova
