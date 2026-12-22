@@ -23,7 +23,7 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          if ! printf '%s' "$PR_TITLE" | grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]+\))?!?: .{3,}'; then
+          if ! grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]+\))?!?: .{3,}' <<< "$PR_TITLE"; then
             echo "Título inválido: '$PR_TITLE'" >&2
             echo "Use: tipo(escopo): resumo   ex.: feat(sales): aplica desconto por item" >&2
             exit 1

@@ -138,7 +138,7 @@ FAILED=0
 # ---------- 5/5 PR ----------
 log "5/5 pull request"
 TITLE_FIXED=0
-if ! printf '%s' "$TITLE" | grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]+\))?!?: .{3,}'; then
+if ! grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]+\))?!?: .{3,}' <<< "$TITLE"; then
   TITLE="chore: ${FIRST_LINE}"; TITLE_FIXED=1
 fi
 
