@@ -1,6 +1,6 @@
 ---
 name: architecture-context
-description: Antes de planejar, descobre se o projeto já existe e qual arquitetura ele usa. Projeto existente: extrai os padrões do código e obriga a segui-los. Projeto novo: propõe uma arquitetura compatível com o problema, sem padrão fixo, e marca a decisão para aprovação humana. Use no início de qualquer planejamento.
+description: "Antes de planejar, descobre se o projeto já existe e qual arquitetura ele usa. Projeto existente: extrai os padrões do código e obriga a segui-los. Projeto novo: propõe uma arquitetura compatível com o problema, sem padrão fixo, e marca a decisão para aprovação humana. Use no início de qualquer planejamento."
 user-invocable: false
 ---
 

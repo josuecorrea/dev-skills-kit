@@ -88,7 +88,9 @@ RISK="$(sed -nE 's/^RISK:[[:space:]]*(LOW|HIGH).*/\1/p' .flow/plan.md | tail -n1
 RISK="${RISK:-HIGH}"
 ARCH="$(sed -nE 's/^ARCH:[[:space:]]*(EXISTING|NEW).*/\1/p' .flow/plan.md | tail -n1)"
 ARCH="${ARCH:-NEW}"   # sem ARCH no plano, trata como projeto novo (conservador)
-[ "$ARCH" = "NEW" ] && RISK=HIGH
+if [ "$ARCH" = "NEW" ]; then
+  RISK=HIGH
+fi
 TITLE="$(sed -nE 's/^TITLE:[[:space:]]*//p' .flow/plan.md | head -n1)"
 log "arquitetura: $ARCH · risco: $RISK"
 
