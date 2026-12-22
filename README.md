@@ -1,70 +1,81 @@
 # dev-skills-kit
 
-Kit completo para um fluxo de desenvolvimento .NET em que um card vira Pull Request, passa por CI, é mesclado e vai para produção. Contém as skills, os agentes que as usam, os hooks que bloqueiam ações perigosas, o orquestrador e os workflows do GitHub.
+Kit para um fluxo em que um card vira Pull Request, passa por CI, é mesclado e, se configurado, vai para produção. O kit **não impõe arquitetura**: num projeto existente os agentes seguem os padrões do código; num projeto novo eles propõem uma arquitetura compatível com o problema, e um humano aprova antes do merge.
 
 ## Estrutura do repositório
 
 ```
-card-planning/ debug-build-failure/ dotnet-cqrs-conventions/
-ef-migration-safety/ ship-pr/        skills (cada pasta tem um SKILL.md)
-CLAUDE.md                            regras lidas por todos os agentes
+architecture-context/            descobre se o projeto é EXISTING ou NEW e qual arquitetura usar
+existing-code-conventions/       segue os padrões do código existente (não impõe nenhum)
+card-planning/                   transforma o card em plano com critérios de aceite e risco
+debug-build-failure/             diagnostica falha do gate a partir do log
+ef-migration-safety/             regras de migrations (quando o projeto tem banco com migrations)
+ship-pr/                         comando /ship-pr que dispara o orquestrador
+CLAUDE.md                        stack e regras lidas por todos os agentes (preencher)
 .claude/
   agents/    planner · coder · validator · debugger · releaser
   hooks/     protect-files.sh · guard-bash.sh
-  settings.json                      registra os hooks e nega push, merge e release aos agentes
+  settings.json
 scripts/
-  dev-flow.sh                        orquestrador: card → PR
-  gate.sh                            build, format e testes, sem LLM
-  setup-repo.sh                      configura o GitHub (uma vez)
-  remote/deploy.sh                   roda no servidor: pull, up, health check, rollback
+  dev-flow.sh                    orquestrador: card → PR
+  gate.sh                        build, formatação e testes (preencher para a sua stack)
+  setup-repo.sh                  configura o GitHub (uma vez)
+  remote/deploy.sh               roda no servidor: pull, up, health check, rollback
 .github/workflows/
-  ci.yml                             check obrigatório "ci" (título, format, build, testes)
-  release.yml                        release-please e deploy
+  ci.yml                         check obrigatório "ci" (título sempre; passos .NET quando há projeto)
+  release.yml                    release-please e deploy
 release-please-config.json · .release-please-manifest.json
 ```
 
-As skills ficam na raiz para facilitar a leitura. Na instalação elas vão para `.claude/skills/` do projeto, onde os agentes as encontram pelo nome.
+As skills ficam na raiz para facilitar a leitura. Na instalação, cada pasta vai para `.claude/skills/` do projeto.
+
+## Como a arquitetura é decidida
+
+| Situação | O que o planner faz | Resultado |
+| --- | --- | --- |
+| Projeto com código (`EXISTING`) | Lê o repositório, extrai os padrões, cita exemplos `arquivo:linha` | A feature segue esses padrões. Desvio exige justificativa e risco HIGH |
+| Projeto sem código (`NEW`) | Parte dos requisitos e propõe a arquitetura mais simples que os atende | Risco HIGH e `needs-human`: um humano aprova a arquitetura antes do merge |
+
+CQRS, Event Sourcing e mensageria não são padrão do kit. Só entram com justificativa explícita no plano.
 
 ## Fluxograma completo
 
 ```mermaid
 flowchart TD
-    U[/"/ship-pr 'texto do card'"/] --> S[skill ship-pr chama scripts/dev-flow.sh]
-    S --> W["Worktree isolado, branch agent/RUN_ID<br/>FLOW_ACTIVE=1 (hooks protegem arquivos)"]
-    W --> P["1 · PLANNER (opus, somente leitura)<br/>skills: card-planning, ef-migration-safety"]
+    U[/"/ship-pr 'texto do card'"/] --> S[ship-pr grava o card e chama dev-flow.sh -f]
+    S --> W["Worktree isolado, branch agent/RUN_ID"]
+    W --> AC["0 · ARCHITECTURE-CONTEXT<br/>projeto EXISTING ou NEW?"]
+    AC --> P["1 · PLANNER (opus, somente leitura)<br/>skills: card-planning, ef-migration-safety"]
     P --> PB{"Saída contém BLOCKED?"}
     PB -- sim --> XF([Erro: fluxo para])
-    PB -- não --> C0["2 · CODER (sonnet), TDD<br/>skills: dotnet-cqrs-conventions, ef-migration-safety"]
-    C0 --> CM0["commit wip(agent)"]
-    CM0 --> G{"3 · GATE: scripts/gate.sh<br/>restore, format, build -warnaserror, test"}
-    G -- falhou e há rodadas --> D["DEBUGGER (sonnet)<br/>skill: debug-build-failure"]
-    D --> CM1["commit de correção"] --> G
+    PB -- não --> C["2 · CODER (sonnet), TDD<br/>skills: existing-code-conventions, ef-migration-safety"]
+    C --> G{"3 · GATE: scripts/gate.sh<br/>falha se não houver .sln ou .csproj sem configuração"}
+    G -- falhou e há rodadas --> D["DEBUGGER (sonnet)<br/>skill: debug-build-failure"] --> G
     G -- falhou na última rodada --> FIM
-    G -- passou --> V{"4 · VALIDATOR (opus, somente leitura)<br/>VERDICT: PASS ou FAIL"}
-    V -- FAIL e há rodadas --> CF["CODER corrige só BLOCKER e MAJOR"]
-    CF --> CM2["commit"] --> G
+    G -- passou --> V{"4 · VALIDATOR (opus, somente leitura)<br/>consistência com o padrão, corretude, isolamento, testes"}
+    V -- FAIL e há rodadas --> CF["CODER corrige só BLOCKER e MAJOR"] --> G
     V -- PASS --> FIM
     V -- FAIL na última rodada --> FIM
-    FIM["5 · PR: título Conventional Commits (senão vira chore:)<br/>git push e gh pr create"] --> DR{"Motivos para humano?<br/>FAIL, risco não LOW, título ajustado,<br/>caminho sensível (Tax, Auth, Migrations, .github, Dockerfile)"}
-    DR -- sim --> NH["label needs-human (+ agent-failed se FAIL)<br/>comentário no PR, saída 2"]
+    FIM["5 · PR: título Conventional Commits<br/>git push e gh pr create"] --> DR{"Motivo para humano?<br/>ARCH NEW, FAIL, risco não LOW,<br/>título ajustado, caminho sensível"}
+    DR -- sim --> NH(["PR com needs-human<br/>saída 2"])
     DR -- não --> AM{"AUTO_MERGE=1?"}
-    AM -- sim --> ARM["gh pr merge --auto --squash<br/>saída 0"]
-    AM -- não --> OPEN["PR aberto, nada mais"]
+    AM -- sim --> ARM(["gh pr merge --auto --squash<br/>saída 0"])
+    AM -- não --> OPEN(["PR aberto"])
     ARM --> CI
     OPEN --> CI
     NH --> CI
 
-    CI{"CI no GitHub (check 'ci')<br/>título, dotnet format --verify, build, testes"}
-    CI -- falhou --> RJ["PR fica bloqueado.<br/>Releaser só lê logs de falha de deploy"]
+    CI{"CI no GitHub (check 'ci')<br/>título sempre; .NET quando há projeto"}
+    CI -- falhou --> RJ(["PR bloqueado: corrige-se e roda-se de novo"])
     CI -- passou --> MG["Merge squash na main"]
     MG --> RP["release.yml: release-please<br/>cria ou atualiza o PR de release"]
     RP --> AR{"AUTO_RELEASE=true?"}
     AR -- sim --> ARR["Auto-merge do PR de release"]
     AR -- não --> HM["Você mergeia o PR de release<br/>(botão de produção)"]
-    ARR --> REL["Release criada: tag vX.Y.Z"]
+    ARR --> REL["Release: tag vX.Y.Z"]
     HM --> REL
-    REL --> DEP["Job deploy (environment production)<br/>build e push da imagem ghcr.io"]
-    DEP --> SSH["SSH: deploy.sh vX.Y.Z<br/>docker compose pull e up, health check"]
+    REL --> DEP["Job deploy (environment production)<br/>build e push da imagem"]
+    DEP --> SSH["SSH: deploy.sh vX.Y.Z, health check"]
     SSH -- saudável --> OK([Versão no ar])
     SSH -- falhou --> RB["Rollback automático para a tag anterior"]
     RB --> RLS["Releaser diagnostica o log<br/>(não faz deploy nem rollback)"]
@@ -74,7 +85,8 @@ flowchart TD
 
 | Etapa | Quem executa | Onde |
 | --- | --- | --- |
-| Planejar, codar, validar, corrigir | agentes planner, coder, validator, debugger | sua máquina, no worktree do `dev-flow.sh` |
+| Classificar arquitetura e planejar | architecture-context, planner | sua máquina, no worktree |
+| Codar, validar, corrigir | coder, validator, debugger | sua máquina, no worktree |
 | Gate de build e testes | `scripts/gate.sh` (sem LLM) | sua máquina e em cada rodada |
 | Check obrigatório `ci` | `.github/workflows/ci.yml` | GitHub Actions |
 | Auto-merge | GitHub, depois que `ci` passa | GitHub |
@@ -85,12 +97,12 @@ flowchart TD
 ## Pré-requisitos
 
 - Git Bash ou WSL (o orquestrador e os hooks são shell), `jq`, `gh` autenticado e `claude` logado.
-- SDK do .NET 10.
+- A stack do seu projeto instalada (no caso de .NET, o SDK 10).
 - No GitHub: permissão de admin para rodar `setup-repo.sh`.
 
 ## Instalação
 
-**1. Copie o kit para o repositório-alvo** (faça commit na `main` antes de rodar o fluxo, porque o worktree nasce de `origin/main`):
+**1. Copie o kit para o repositório-alvo.** Faça commit na `main` antes de rodar o fluxo, porque o worktree nasce de `origin/main`.
 
 ```powershell
 git clone https://github.com/josuecorrea/dev-skills-kit.git
@@ -103,14 +115,14 @@ Copy-Item -Recurse dev-skills-kit\CLAUDE.md, dev-skills-kit\.claude, dev-skills-
 **2. Coloque as skills onde os agentes as procuram:**
 
 ```powershell
-Copy-Item -Recurse dev-skills-kit\card-planning, dev-skills-kit\debug-build-failure, dev-skills-kit\dotnet-cqrs-conventions, dev-skills-kit\ef-migration-safety, dev-skills-kit\ship-pr -Destination "SEU-REPO\.claude\skills\" -Force
+Copy-Item -Recurse dev-skills-kit\architecture-context, dev-skills-kit\existing-code-conventions, dev-skills-kit\card-planning, dev-skills-kit\debug-build-failure, dev-skills-kit\ef-migration-safety, dev-skills-kit\ship-pr -Destination "SEU-REPO\.claude\skills\" -Force
 ```
 
-**3. Ajuste ao seu código:**
-- preencha as seções `PREENCHER` em `.claude/skills/dotnet-cqrs-conventions/SKILL.md`;
-- ajuste `SENSITIVE_RE` no topo de `scripts/dev-flow.sh` aos nomes das suas pastas;
-- ajuste `scripts/gate.sh` (caminho do `.sln`, front-end, se houver);
-- ajuste `scripts/remote/deploy.sh` e o `docker-compose.yml` do servidor para usar `${APP_TAG}`.
+**3. Ajuste ao seu projeto:**
+- preencha a stack em `CLAUDE.md` (a seção `PREENCHER`);
+- ajuste `scripts/gate.sh` para a sua stack. Ele falha de propósito se não encontrar `.sln` ou `.csproj` e você não tiver trocado os comandos;
+- ajuste `SENSITIVE_RE` no topo de `scripts/dev-flow.sh` aos caminhos de domínio sensível do seu projeto (ex.: fiscal, autenticação, migrations);
+- se o servidor de deploy for usado, ajuste `scripts/remote/deploy.sh` e o `docker-compose.yml` para usar `${APP_TAG}`.
 
 **4. Configure o GitHub (uma vez):**
 
@@ -118,7 +130,7 @@ Copy-Item -Recurse dev-skills-kit\card-planning, dev-skills-kit\debug-build-fail
 scripts/setup-repo.sh
 ```
 
-Depois, crie os secrets e variáveis que o script indica: `RELEASE_PLEASE_TOKEN`, `DEPLOY_SSH_KEY`, variável `DEPLOY_HOST` e o environment `production`. Sem o `RELEASE_PLEASE_TOKEN`, o PR de release não dispara o CI e fica preso.
+Depois, crie os secrets e variáveis que o script indica: `RELEASE_PLEASE_TOKEN`, `DEPLOY_SSH_KEY`, variável `DEPLOY_HOST` e o environment `production`. Sem o `RELEASE_PLEASE_TOKEN`, o PR de release não dispara o CI.
 
 **5. Marque `AUTO_RELEASE` só depois do primeiro teste:**
 
@@ -128,7 +140,7 @@ gh variable set AUTO_RELEASE --body true
 
 ## Como usar
 
-Teste primeiro sem auto-merge, com um card pequeno:
+Teste primeiro sem auto-merge, com um card pequeno, em um projeto que já existe:
 
 ```powershell
 $env:AUTO_MERGE = "0"

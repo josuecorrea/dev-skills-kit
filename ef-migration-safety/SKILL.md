@@ -4,7 +4,9 @@ description: Regras para criar e revisar migrations do EF Core em PostgreSQL com
 user-invocable: false
 ---
 
-# Migrations seguras (EF Core + PostgreSQL)
+# Migrations seguras (banco relacional)
+
+Aplica-se quando o projeto usa migrations de banco. Os exemplos são de EF Core e PostgreSQL; use o equivalente do seu ORM e banco.
 
 Qualquer migration torna a tarefa **RISK: HIGH**.
 
@@ -14,12 +16,12 @@ Qualquer migration torna a tarefa **RISK: HIGH**.
 3. **Coluna NOT NULL em tabela existente**: adicione nullable, preencha (backfill em lotes), só então aplique NOT NULL numa migration posterior.
 4. **Backfill grande em lotes**, fora de uma transação única longa.
 5. **Índice em tabela grande**: `CREATE INDEX CONCURRENTLY`, com `migrationBuilder.Sql("...", suppressTransaction: true)`.
-6. **Multi-tenant**: tabela nova com `TenantId NOT NULL`, índice começando por `TenantId`, `ENABLE ROW LEVEL SECURITY` e política criada na mesma migration. Sem isso, é BLOCKER.
+6. **Multi-tenant** (só se o projeto é multi-tenant): tabela nova com a coluna de tenant, índice começando por ela e a proteção de isolamento que o projeto já usa (ex.: RLS no PostgreSQL), criada na mesma migration. Sem isso, é BLOCKER.
 7. **`Down` funcional**, ou comentário explícito de que a migration é irreversível e por quê.
 8. **Locks**: evite `ALTER TABLE` que reescreve a tabela toda; prefira passos que só tomam lock curto.
 9. Nenhum `dotnet ef database update` contra banco que não seja descartável. Quem aplica migrations em ambiente real é o pipeline.
 
 ## Checklist do revisor
 - [ ] Existe teste de integração que sobe o banco e aplica a migration?
-- [ ] RLS e query filter cobrem a tabela nova?
+- [ ] Se multi-tenant: a proteção de isolamento cobre a tabela nova?
 - [ ] A versão anterior do código continua funcionando com o esquema novo (deploy sem downtime)?
