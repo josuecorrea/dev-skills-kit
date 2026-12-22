@@ -76,7 +76,9 @@ WT="$(dirname "$ROOT")/.flow-worktrees/$(basename "$ROOT")/${RUN_ID}"
 mkdir -p "$(dirname "$WT")"
 EXCL="$(git rev-parse --git-common-dir)/info/exclude"
 mkdir -p "$(dirname "$EXCL")"
-grep -qxF '.flow/' "$EXCL" 2>/dev/null || echo '.flow/' >> "$EXCL"
+for ignored in '.flow/' '.flow-input/'; do
+  grep -qxF "$ignored" "$EXCL" 2>/dev/null || echo "$ignored" >> "$EXCL"
+done
 git worktree add --quiet -b "$BRANCH" "$WT" "origin/$BASE"
 cd "$WT"
 mkdir -p .flow
