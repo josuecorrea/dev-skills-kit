@@ -128,6 +128,8 @@ TITLE="$(sed -nE 's/^TITLE:[[:space:]]*//p' .flow/plan.md | head -n1)"
 # aceita "HUMANO: x", "- HUMANO: x" e "- `HUMANO: x`"
 # shellcheck disable=SC2016  # a crase é literal na regex
 HUMAN_ITEM="$(grep -m1 -E '^[[:space:]]*([-*][[:space:]]*)?`?HUMANO:' .flow/plan.md | sed -E 's/^[[:space:]]*([-*][[:space:]]*)?`?//; s/`[[:space:]]*$//' || true)"
+# "HUMANO: nenhuma" é o marcador de "sem decisão pendente", não uma decisão
+if [[ "${HUMAN_ITEM,,}" =~ ^humano:[[:space:]]*nenhuma[[:space:].]*$ ]]; then HUMAN_ITEM=""; fi
 log "arquitetura: $ARCH · risco: $RISK"
 
 # ---------- 2/5 implementação ----------
