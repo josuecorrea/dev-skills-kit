@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # O nome do job (ci) é o check obrigatório configurado em scripts/setup-repo.sh
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Título do PR segue Conventional Commits (o release-please depende disso)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s' "$PR_TITLE" | grep -Eq '^(feat|fix|perf|refactor|docs|test|chore|build|ci)(\([a-z0-9._/-]+\))?!?: .{3,}'; then
+            echo "Título inválido: '$PR_TITLE'" >&2
+            echo "Use: tipo(escopo): resumo   ex.: feat(sales): aplica desconto por item" >&2
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - run: dotnet test -c Release --no-build
+      # Testes com Testcontainers usam o Docker do runner (já disponível no ubuntu-latest).
