@@ -45,6 +45,8 @@ Escolha a arquitetura mais simples que atenda a esses requisitos. Exemplos de op
 
 Registre no plano uma seção **Arquitetura proposta** com: escolha, motivo ligado a um requisito, alternativas descartadas e o que seria difícil mudar depois.
 
+Num projeto **EXISTING**, a mesma seção **Arquitetura proposta** lista os padrões que a mudança segue, cada um com `caminho/arquivo:linha` de um exemplo real. Não escreva escolha nova. Se a mudança exigir um desvio, registre-o aqui e em Premissas, com `RISK: HIGH`.
+
 ## 3. Saída obrigatória
 
 Escreva na primeira linha do plano:
