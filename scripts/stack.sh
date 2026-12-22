@@ -3,7 +3,7 @@
 # Carregado por gate.sh e dev-flow.sh (source). Não executa nada sozinho.
 #
 # Stacks reconhecidas (uma linha cada em detect_stacks):
-#   dotnet   *.sln, *.csproj          maven   pom.xml
+#   dotnet   *.sln, *.slnx, *.csproj         maven   pom.xml
 #   gradle   build.gradle(.kts)       go      go.mod
 #   rust     Cargo.toml               python  pyproject.toml, requirements.txt, setup.py
 #
@@ -15,7 +15,7 @@ _has() { compgen -G "$1" >/dev/null 2>&1; }
 # Imprime uma stack por linha, na ordem fixa acima. Vazio = nada reconhecido.
 detect_stacks() {
   local d="${1:-.}"
-  if _has "$d/*.sln" || _has "$d/*.csproj"; then echo dotnet; fi
+  if _has "$d/*.sln" || _has "$d/*.slnx" || _has "$d/*.csproj"; then echo dotnet; fi
   if _has "$d/pom.xml"; then echo maven; fi
   if _has "$d/build.gradle" || _has "$d/build.gradle.kts" \
      || _has "$d/settings.gradle" || _has "$d/settings.gradle.kts"; then echo gradle; fi
