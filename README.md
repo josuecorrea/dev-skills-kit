@@ -12,6 +12,7 @@ debug-build-failure/             diagnostica falha do gate a partir do log
 ef-migration-safety/             regras de migrations (quando o projeto tem banco com migrations)
 auth-and-secrets/                rotas que exigem autenticação, mecanismo e segredos em variável de ambiente
 db-schema-design/                nomes, tipos, chaves e índices, conforme o tipo da aplicação
+observability/                   logs JSON, métricas Prometheus (RED), traces OpenTelemetry e exportação para Datadog, Grafana, Elastic
 ship-pr/                         comando /ship-pr que dispara o orquestrador
 CLAUDE.md                        stack e regras lidas por todos os agentes (preencher)
 .claude/
@@ -119,7 +120,7 @@ Copy-Item -Recurse dev-skills-kit\CLAUDE.md, dev-skills-kit\.claude, dev-skills-
 **2. Coloque as skills onde os agentes as procuram:**
 
 ```powershell
-Copy-Item -Recurse dev-skills-kit\architecture-context, dev-skills-kit\existing-code-conventions, dev-skills-kit\card-planning, dev-skills-kit\debug-build-failure, dev-skills-kit\ef-migration-safety, dev-skills-kit\auth-and-secrets, dev-skills-kit\db-schema-design, dev-skills-kit\ship-pr -Destination "SEU-REPO\.claude\skills\" -Force
+Copy-Item -Recurse dev-skills-kit\architecture-context, dev-skills-kit\existing-code-conventions, dev-skills-kit\card-planning, dev-skills-kit\debug-build-failure, dev-skills-kit\ef-migration-safety, dev-skills-kit\auth-and-secrets, dev-skills-kit\db-schema-design, dev-skills-kit\observability, dev-skills-kit\ship-pr -Destination "SEU-REPO\.claude\skills\" -Force
 ```
 
 **3. Ajuste ao seu projeto:**
