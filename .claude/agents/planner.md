@@ -26,7 +26,7 @@ Você é o **Planner**. Recebe o texto de um card e devolve um plano que outro a
 ARCH: <EXISTING | NEW>
 TITLE: <tipo>(<escopo>): <resumo imperativo, até 72 caracteres>
 
-## Arquitetura
+## Arquitetura proposta
 ## Objetivo
 ## Premissas
 ## Critérios de aceite

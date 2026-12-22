@@ -29,7 +29,12 @@ GATE="${GATE:-scripts/gate.sh}"
 # `-` (sem dois-pontos): só usa o padrão se a variável não existir; SENSITIVE_RE="" desliga.
 SENSITIVE_RE="${SENSITIVE_RE-(^|/|\.)(Tax|Fiscal|Fin|Auth|Identity)[A-Za-z.]*/|(^|/)Migrations/|^\.github/|Dockerfile|docker-compose}"
 
-CODER_TOOLS=(Read Edit Write Glob Grep "Bash(dotnet *)" "Bash(scripts/gate.sh)"
+# Ferramentas Bash específicas da stack, separadas por ';'. Padrão: .NET.
+# Outra stack: CODER_STACK_TOOLS="Bash(npm *);Bash(npx *)"  (vazio = nenhuma)
+STACK_TOOLS_RAW="${CODER_STACK_TOOLS-Bash(dotnet *)}"
+IFS=';' read -r -a STACK_TOOLS <<< "$STACK_TOOLS_RAW" || true
+
+CODER_TOOLS=(Read Edit Write Glob Grep ${STACK_TOOLS[@]+"${STACK_TOOLS[@]}"} "Bash(scripts/gate.sh)"
              "Bash(git status *)" "Bash(git diff *)" "Bash(git log *)" "Bash(ls *)")
 VALIDATOR_TOOLS=(Read Glob Grep "Bash(dotnet test *)" "Bash(dotnet build *)"
                  "Bash(git diff *)" "Bash(git log *)" "Bash(git show *)" "Bash(git status *)")
