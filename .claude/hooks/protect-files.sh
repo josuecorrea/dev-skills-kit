@@ -37,8 +37,9 @@ if [ "${FLOW_ACTIVE:-}" = "1" ]; then
       [ "${FLOW_AGENT:-}" = documenter ] || block "CLAUDE.md só é atualizado pelo documenter" ;;
     scripts/dev-flow.sh|scripts/gate.sh|scripts/setup-repo.sh|scripts/remote/*)
                                           block "scripts do fluxo são protegidos" ;;
-    *Migrations/*ModelSnapshot.cs)        ;;  # o snapshot muda a cada migration nova
-    *Migrations/*.cs)
+    *Migrations/*ModelSnapshot.cs)        ;;  # o snapshot muda a cada migration nova (EF Core)
+    *Migrations/*.cs|migrations/*|*/migrations/*|db/migrate/*|*/db/migrate/*|db/migration/*|*/db/migration/*|db/changelog/*|*/db/changelog/*)
+      # migrations de qualquer stack: EF Core, Alembic, Django, Rails, Flyway, Liquibase, golang-migrate, sqlx
       if git -C "$PROJECT" cat-file -e "origin/${FLOW_BASE:-main}:$REL" 2>/dev/null; then
         block "migration já existe na base: crie uma nova em vez de editar"
       fi ;;

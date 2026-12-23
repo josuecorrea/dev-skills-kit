@@ -25,6 +25,20 @@ deny "${SEP}(ssh|scp|sftp|rsync)[[:space:]]" \
      "agentes não acessam servidores"
 deny "dotnet[[:space:]]+ef[[:space:]]+database[[:space:]]+update" \
      "migrations são aplicadas pelo pipeline, não pelo agente"
+deny "${SEP}alembic[[:space:]]+(upgrade|downgrade)" \
+     "migrations são aplicadas pelo pipeline, não pelo agente (alembic)"
+deny "${SEP}manage\.py[[:space:]]+(migrate|flush|sqlflush)" \
+     "migrations são aplicadas pelo pipeline, não pelo agente (django)"
+deny "${SEP}(rake|bundle[[:space:]]+exec[[:space:]]+rake)[[:space:]]+db:(migrate|rollback|drop|reset)" \
+     "migrations são aplicadas pelo pipeline, não pelo agente (rails)"
+deny "${SEP}flyway[[:space:]]+(migrate|clean|undo)" \
+     "migrations são aplicadas pelo pipeline, não pelo agente (flyway)"
+deny "${SEP}liquibase[[:space:]]+(update|rollback|drop-all)" \
+     "migrations são aplicadas pelo pipeline, não pelo agente (liquibase)"
+deny "${SEP}migrate[[:space:]].*[[:space:]](up|down|drop|force)([[:space:]]|$)" \
+     "migrations são aplicadas pelo pipeline, não pelo agente (golang-migrate)"
+deny "${SEP}sqlx[[:space:]]+migrate[[:space:]]+(run|revert)" \
+     "migrations são aplicadas pelo pipeline, não pelo agente (sqlx)"
 deny "(curl|wget)[^|]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh" \
      "não execute scripts baixados da internet"
 deny "${SEP}rm[[:space:]]+-[a-z]*r[a-z]*[[:space:]]+(/|~|\\\$HOME|\.\.)([[:space:]]|/|\$)" \
